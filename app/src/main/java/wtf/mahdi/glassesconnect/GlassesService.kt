@@ -19,10 +19,13 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -50,6 +53,8 @@ class GlassesService : Service() {
     }
 
     private var collecting = false
+    private val gestureReceiver = RingGestureReceiver()
+    private var heartbeatJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -62,6 +67,12 @@ class GlassesService : Service() {
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, RECEIVER_EXPORTED) else registerReceiver(receiver, filter)
+        val gestureFilter = IntentFilter().apply {
+            addAction(RingGestureReceiver.ACTION_XLEAPTIC)
+            addAction(RingGestureReceiver.ACTION_YET_ANOTHER)
+        }
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(gestureReceiver, gestureFilter, RECEIVER_EXPORTED)
+        else registerReceiver(gestureReceiver, gestureFilter)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -83,13 +94,38 @@ class GlassesService : Service() {
                     .distinctUntilChanged()
                     .collect { getSystemService(NotificationManager::class.java).notify(ID, notification(it)) }
             }
+            // 会话状态变化时立即通知 xLeaptic，避免等待心跳超时导致手势路由滞后。
+            scope.launch {
+                controller.ui.map { it.ready to it.address }
+                    .distinctUntilChanged()
+                    .collect { sendSessionState() }
+            }
+            heartbeatJob = scope.launch {
+                while (isActive) {
+                    sendSessionState()
+                    delay(HEARTBEAT_MS)
+                }
+            }
         }
         // Process restart (START_STICKY) or boot/CDM start: open the session if it is not up.
         controller.reconnectNow(intent?.getStringExtra(EXTRA_REASON) ?: "service restarted")
         return START_STICKY
     }
 
+    private fun sendSessionState() {
+        val s = controller.ui.value
+        val intent = Intent(RingGestureReceiver.ACTION_SESSION_STATE)
+            .setPackage(RingGestureReceiver.XLEAPTIC_PACKAGE)
+            .putExtra(RingGestureReceiver.EXTRA_READY, s.ready)
+            .putExtra(RingGestureReceiver.EXTRA_ADDRESS, s.address)
+        sendBroadcast(intent)
+    }
+
     override fun onDestroy() {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        runCatching { sendSessionState() }
+        runCatching { unregisterReceiver(gestureReceiver) }
         runCatching { unregisterReceiver(receiver) }
         scope.cancel()
         super.onDestroy()
@@ -112,6 +148,7 @@ class GlassesService : Service() {
     companion object {
         private const val CHANNEL = "connection"
         private const val ID = 1
+        private const val HEARTBEAT_MS = 20_000L
         private const val ACTION_DISCONNECT = "wtf.mahdi.glassesconnect.DISCONNECT"
         private const val EXTRA_REASON = "reason"
 
