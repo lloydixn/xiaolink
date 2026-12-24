@@ -36,8 +36,8 @@ import wtf.mahdi.glassesconnect.ui.theme.Xiao
 data class TranslateUi(val state: TranslateState, val target: String, val connected: Boolean, val hasKey: Boolean)
 
 private val LANGUAGES = listOf(
-    "English", "Danish", "Persian", "German", "French", "Spanish", "Italian", "Portuguese", "Dutch", "Swedish",
-    "Norwegian", "Arabic", "Turkish", "Russian", "Ukrainian", "Polish", "Chinese", "Japanese", "Korean", "Hindi",
+    "英语", "丹麦语", "波斯语", "德语", "法语", "西班牙语", "意大利语", "葡萄牙语", "荷兰语", "瑞典语",
+    "挪威语", "阿拉伯语", "土耳其语", "俄语", "乌克兰语", "波兰语", "中文", "日语", "韩语", "印地语",
 )
 
 /** Live translation: glasses mic → Gemini interpreter → translation in the glasses speakers. */
@@ -47,13 +47,13 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
     val st = ui.state
     var pick by rememberSaveable { mutableStateOf(false) }
     val (title, hint) = when (st.phase) {
-        TranslateState.Phase.Starting -> "Starting" to "Opening the glasses microphone and Gemini"
-        TranslateState.Phase.Running -> "Translating" to "Speech near the glasses is spoken in ${st.target} on the glasses speakers"
-        TranslateState.Phase.Reconnecting -> "Reconnecting" to "Gemini connection dropped; reconnecting"
-        TranslateState.Phase.Idle -> "Live translation" to when {
-            !ui.hasKey -> "Add your Gemini API key in settings first."
-            !ui.connected -> "Connect the glasses to start."
-            else -> "Hear what people around you say, translated into ${ui.target}."
+        TranslateState.Phase.Starting -> "正在启动" to "正在打开眼镜麦克风和 Gemini"
+        TranslateState.Phase.Running -> "翻译中" to "眼镜附近的人声会以${st.target}通过眼镜扬声器播放"
+        TranslateState.Phase.Reconnecting -> "重新连接中" to "Gemini 连接中断，正在重连"
+        TranslateState.Phase.Idle -> "实时翻译" to when {
+            !ui.hasKey -> "请先在设置中添加 Gemini API 密钥。"
+            !ui.connected -> "连接眼镜后即可开始。"
+            else -> "把周围人说的话翻译成${ui.target}并播放。"
         }
     }
     XCard(Modifier.fillMaxWidth()) {
@@ -63,10 +63,10 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            if (st.active) XButton("Stop", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
-            else XButton("Start", onStart, enabled = ui.connected && ui.hasKey)
+            if (st.active) XButton("停止", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
+            else XButton("开始", onStart, enabled = ui.connected && ui.hasKey)
         }
-        ListRow("Translate to", value = ui.target, enabled = !st.active, onClick = { pick = true })
+        ListRow("翻译为", value = ui.target, enabled = !st.active, onClick = { pick = true })
         st.error?.let { Text(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall, color = c.rec) }
         val lines = (st.lines + listOfNotNull(st.current)).takeLast(8)
         if (lines.isNotEmpty()) Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -82,7 +82,7 @@ fun TranslateCard(ui: TranslateUi, onStart: () -> Unit, onStop: () -> Unit, onTa
 }
 
 @Composable
-private fun LanguageSheet(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) = XSheet(onDismiss, "Translate to") {
+private fun LanguageSheet(selected: String, onPick: (String) -> Unit, onDismiss: () -> Unit) = XSheet(onDismiss, "翻译为") {
     val c = Xiao.colors
     val options = if (selected in LANGUAGES || selected.isBlank()) LANGUAGES else listOf(selected) + LANGUAGES
     LazyColumn(Modifier.heightIn(max = 480.dp)) {

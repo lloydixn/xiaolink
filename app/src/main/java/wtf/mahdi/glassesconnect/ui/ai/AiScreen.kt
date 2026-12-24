@@ -108,7 +108,7 @@ fun AiScreen() {
     val nav = LocalNav.current
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Gemini") { IconBtn(R.drawable.ic_tune, "Gemini settings", { nav.go(Route.AiSettings) }) }
+        AppBar("Gemini") { IconBtn(R.drawable.ic_tune, "Gemini 设置", { nav.go(Route.AiSettings) }) }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item(key = "status") { StatusCard(st, onStop = vm::stop, onSetup = { nav.go(Route.AiSettings) }) }
@@ -119,7 +119,7 @@ fun AiScreen() {
                 VideoChatCard(videoChat, onOpen = { nav.go(Route.VideoChat) }, onStop = vm::stopVideoChat)
             }
             if (sessions.isEmpty()) item(key = "empty") {
-                Text("Conversations show up here: what you asked, what Gemini answered and the photos it looked at.",
+                Text("对话会显示在这里：你的提问、Gemini 的回答以及它查看过的照片。",
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
                     style = MaterialTheme.typography.bodyMedium, color = Xiao.colors.muted, textAlign = TextAlign.Center)
             }
@@ -134,11 +134,11 @@ fun AiScreen() {
 private fun StatusCard(st: AiState, onStop: () -> Unit, onSetup: () -> Unit) {
     val c = Xiao.colors
     val (title, hint) = when {
-        !st.hasKey -> "Not set up" to "Add your Gemini API key to use Gemini on the glasses."
-        st.phase == "Listening" -> "Listening" to "The glasses microphone is streaming to Gemini"
-        st.phase == "Thinking" -> "Thinking" to "Waiting for Gemini; it may take a photo with the glasses"
-        st.phase == "Speaking" -> "Speaking" to "The answer plays on the glasses speakers"
-        else -> "Ready" to "Touch the temple or say the wake word to ask."
+        !st.hasKey -> "未设置" to "添加 Gemini API 密钥后即可在眼镜上使用 Gemini。"
+        st.phase == "Listening" -> "聆听中" to "眼镜麦克风正在向 Gemini 传输音频"
+        st.phase == "Thinking" -> "思考中" to "正在等待 Gemini 回答，它可能会用眼镜拍照"
+        st.phase == "Speaking" -> "播报中" to "回答会通过眼镜扬声器播放"
+        else -> "就绪" to "轻触镜腿或说出唤醒词开始提问。"
     }
     XCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -148,8 +148,8 @@ private fun StatusCard(st: AiState, onStop: () -> Unit, onSetup: () -> Unit) {
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
             when {
-                !st.hasKey -> XButton("Set up", onSetup)
-                st.phase != "Idle" -> XButton("Stop", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
+                !st.hasKey -> XButton("去设置", onSetup)
+                st.phase != "Idle" -> XButton("停止", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
             }
         }
     }
@@ -159,11 +159,11 @@ private fun StatusCard(st: AiState, onStop: () -> Unit, onSetup: () -> Unit) {
 private fun VideoChatCard(st: VideoChatState, onOpen: () -> Unit, onStop: () -> Unit) {
     val c = Xiao.colors
     val (title, hint) = when (st.phase) {
-        VideoChatState.Phase.Starting -> "Starting video chat" to "Connecting to glasses camera and Gemini"
-        VideoChatState.Phase.WaitingVideo -> "Waiting for video" to "Receiver listening on :1935"
-        VideoChatState.Phase.Live -> "Live video chat" to "Streaming 1 FPS to Gemini · ${st.framesSent} frames"
-        VideoChatState.Phase.Reconnecting -> "Reconnecting" to "Gemini connection dropped; reconnecting"
-        VideoChatState.Phase.Idle -> "Live video chat" to "Hands-free live camera + voice conversation with Gemini."
+        VideoChatState.Phase.Starting -> "正在启动视频通话" to "正在连接眼镜相机和 Gemini"
+        VideoChatState.Phase.WaitingVideo -> "等待视频" to "接收端正在监听 :1935"
+        VideoChatState.Phase.Live -> "实时视频通话" to "以 1 FPS 向 Gemini 传输 · ${st.framesSent} 帧"
+        VideoChatState.Phase.Reconnecting -> "重新连接中" to "Gemini 连接中断，正在重连"
+        VideoChatState.Phase.Idle -> "实时视频通话" to "免手持实时画面 + 与 Gemini 语音对话。"
     }
     XCard(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -172,8 +172,8 @@ private fun VideoChatCard(st: VideoChatState, onOpen: () -> Unit, onStop: () -> 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(hint, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            if (st.active) XButton("Stop", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
-            else XButton("Open", onOpen)
+            if (st.active) XButton("停止", onStop, icon = R.drawable.ic_stop_fill, tone = Tone.Stop)
+            else XButton("打开", onOpen)
         }
         st.error?.let { Text(it, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = MaterialTheme.typography.bodySmall, color = c.rec) }
     }
@@ -196,10 +196,10 @@ private fun SessionCard(session: AiSession, onPhoto: (String) -> Unit, onGallery
 private fun TurnView(turn: AiTurn, onPhoto: (String) -> Unit, onGallery: () -> Unit) {
     val c = Xiao.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(turn.question.ifBlank { "(not transcribed)" }, Modifier.fillMaxWidth(),
+        Text(turn.question.ifBlank { "（未转写）" }, Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodyLarge, color = if (turn.question.isBlank()) c.muted else c.text)
         turn.photo?.takeIf { File(it).exists() }?.let { path ->
-            AsyncImage(File(path), "Photo Gemini looked at",
+            AsyncImage(File(path), "Gemini 查看的照片",
                 Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Image) { onPhoto(path) },
                 contentScale = ContentScale.Crop)
         }
@@ -207,7 +207,7 @@ private fun TurnView(turn: AiTurn, onPhoto: (String) -> Unit, onGallery: () -> U
             Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface2).padding(horizontal = 12.dp, vertical = 10.dp),
             style = MaterialTheme.typography.bodyMedium)
         if (turn.captured) Row(Modifier.clip(RoundedCornerShape(50)).clickable(role = Role.Button, onClick = onGallery)) {
-            Pill("Photo saved · open Gallery", icon = R.drawable.ic_photo_camera, fg = c.accent, bg = c.accentSoft)
+            Pill("照片已保存 · 打开图库", icon = R.drawable.ic_photo_camera, fg = c.accent, bg = c.accentSoft)
         }
         turn.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.rec) }
         Text(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(turn.time)), style = MaterialTheme.typography.labelSmall, color = c.muted)
@@ -219,8 +219,8 @@ private fun sessionTitle(time: Long): String {
     val day = { t: Long -> Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) } }
     val clock = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(time))
     return when (day(System.currentTimeMillis()) - day(time)) {
-        0 -> "Today, $clock"
-        1 -> "Yesterday, $clock"
+        0 -> "今天 $clock"
+        1 -> "昨天 $clock"
         else -> SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault()).format(Date(time))
     }
 }

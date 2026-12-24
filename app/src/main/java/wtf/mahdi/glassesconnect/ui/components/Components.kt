@@ -81,7 +81,7 @@ fun AppBar(title: String, onBack: (() -> Unit)? = null, actions: @Composable Row
         Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(start = if (onBack != null) 6.dp else 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) IconBtn(R.drawable.ic_arrow_back, "Back", onBack)
+        if (onBack != null) IconBtn(R.drawable.ic_arrow_back, "返回", onBack)
         Text(
             title, Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp),
             style = if (onBack != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
@@ -306,7 +306,7 @@ fun XSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable Co
     }
 }
 
-/** Single-choice sheet; [tags] mark options with a warning note (e.g. "override"). */
+/** Single-choice sheet; [tags] mark options with a warning note (e.g. "覆盖"). */
 @Composable
 fun ChoiceSheet(title: String, options: List<Pair<Long, String>>, selected: Long?, onPick: (Long) -> Unit, onDismiss: () -> Unit) =
     XSheet(onDismiss, title) {
@@ -327,7 +327,7 @@ fun ChoiceSheet(title: String, options: List<Pair<Long, String>>, selected: Long
         }
     }
 
-/** "Video duration (override)" -> ("Video duration", "override"). */
+/** "Video duration (override)" -> ("Video duration", "覆盖"). */
 fun splitNote(label: String): Pair<String, String?> {
     val i = label.indexOf(" (")
     return if (i > 0 && label.endsWith(")")) label.substring(0, i) to label.substring(i + 2, label.length - 1) else label to null

@@ -61,7 +61,7 @@ class GlassesService : Service() {
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Glasses connection", NotificationManager.IMPORTANCE_LOW))
+            NotificationChannel(CHANNEL, "眼镜连接", NotificationManager.IMPORTANCE_LOW))
         val filter = IntentFilter().apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
@@ -90,7 +90,7 @@ class GlassesService : Service() {
         if (!collecting) {
             collecting = true
             scope.launch {
-                controller.ui.map { it.state + (it.battery?.let { b -> " · $b%" } ?: "") + if (it.aiState != "Idle") " · AI ${it.aiState}" else "" }
+                controller.ui.map { it.state + (it.battery?.let { b -> " · $b%" } ?: "") + if (it.aiState != "Idle") " · AI ${aiLabel(it.aiState)}" else "" }
                     .distinctUntilChanged()
                     .collect { getSystemService(NotificationManager::class.java).notify(ID, notification(it)) }
             }
@@ -131,6 +131,13 @@ class GlassesService : Service() {
         super.onDestroy()
     }
 
+    private fun aiLabel(state: String) = when (state) {
+        "Listening" -> "聆听中"
+        "Thinking" -> "思考中"
+        "Speaking" -> "播报中"
+        else -> state
+    }
+
     private fun notification(text: String): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(this, 1, Intent(this, GlassesService::class.java).setAction(ACTION_DISCONNECT), PendingIntent.FLAG_IMMUTABLE)
@@ -141,7 +148,7 @@ class GlassesService : Service() {
             .setContentIntent(open)
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, "Disconnect", stop)
+            .addAction(0, "断开连接", stop)
             .build()
     }
 

@@ -111,17 +111,17 @@ private fun RecorderCard(ready: Boolean, since: Long?, onRecord: (Boolean) -> Un
             val elapsed by produceState(0L, since) { while (true) { value = (System.currentTimeMillis() - since) / 1000; delay(1000) } }
             Box(Modifier.size(10.dp).clip(CircleShape).background(c.rec))
             Column(Modifier.weight(1f)) {
-                Text("Recording on glasses", style = MaterialTheme.typography.titleSmall, color = c.rec)
+                Text("眼镜正在录音", style = MaterialTheme.typography.titleSmall, color = c.rec)
                 Text(clock(elapsed * 1000), style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            XButton("Stop", { onRecord(false) }, icon = R.drawable.ic_stop_fill, enabled = ready, tone = Tone.Stop)
+            XButton("停止", { onRecord(false) }, icon = R.drawable.ic_stop_fill, enabled = ready, tone = Tone.Stop)
         } else {
             XIcon(R.drawable.ic_mic, tint = c.accent)
             Column(Modifier.weight(1f)) {
-                Text("Record audio", style = MaterialTheme.typography.titleSmall)
-                Text("Two-finger gesture on the glasses, or start here", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text("录制音频", style = MaterialTheme.typography.titleSmall)
+                Text("在眼镜上做双指手势，或从这里开始", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            XButton("Start", { onRecord(true) }, icon = R.drawable.ic_mic_fill, enabled = ready, tone = Tone.Ghost)
+            XButton("开始", { onRecord(true) }, icon = R.drawable.ic_mic_fill, enabled = ready, tone = Tone.Ghost)
         }
     }
 }
@@ -138,7 +138,7 @@ private fun RecordingRow(rec: Recording, player: RecordingPlayer, onShare: (Reco
             val playing = active && player.playing
             Box(
                 Modifier.size(44.dp).clip(CircleShape).background(c.accent)
-                    .clickable(role = Role.Button, onClickLabel = if (playing) "Pause" else "Play") { player.toggle(rec.uri) },
+                    .clickable(role = Role.Button, onClickLabel = if (playing) "暂停" else "播放") { player.toggle(rec.uri) },
                 contentAlignment = Alignment.Center,
             ) { XIcon(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow_fill, tint = c.onAccent) }
             Column(Modifier.weight(1f)) {
@@ -146,7 +146,7 @@ private fun RecordingRow(rec: Recording, player: RecordingPlayer, onShare: (Reco
                 Text(listOfNotNull(rec.durationMs?.let(::clock), megabytes(rec.size)).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
-            IconBtn(R.drawable.ic_share, "Share", { onShare(rec) }, tint = c.muted)
+            IconBtn(R.drawable.ic_share, "分享", { onShare(rec) }, tint = c.muted)
         }
         if (active) {
             val total = player.duration.takeIf { it > 0 } ?: rec.durationMs ?: 0
@@ -176,7 +176,7 @@ private fun GlassesRecordingRow(file: GlassesEvents.MediaFile) {
         }
         Column(Modifier.weight(1f)) {
             Text(title(GalleryItem.millis(file.timestamp)), style = MaterialTheme.typography.titleSmall, maxLines = 1)
-            Text(listOfNotNull("On glasses", file.duration?.let { clock(it * 1000) }, megabytes(file.size)).joinToString(" · "),
+            Text(listOfNotNull("在眼镜上", file.duration?.let { clock(it * 1000) }, megabytes(file.size)).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
     }
@@ -190,8 +190,8 @@ private fun EmptyRecordings() {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.surface2), contentAlignment = Alignment.Center) {
             XIcon(R.drawable.ic_graphic_eq, tint = c.muted, size = 30.dp)
         }
-        Text("No recordings yet", style = MaterialTheme.typography.titleMedium)
-        Text("Record with the two-finger gesture on the glasses, then tap Sync to copy it to this phone.",
+        Text("还没有录音", style = MaterialTheme.typography.titleMedium)
+        Text("在眼镜上用双指手势录音，然后点“同步”复制到这台手机。",
             style = MaterialTheme.typography.bodyMedium, color = c.muted, textAlign = TextAlign.Center)
     }
 }

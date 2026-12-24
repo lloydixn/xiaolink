@@ -46,14 +46,14 @@ class WearSession(
     )
 
     fun start() = worker.execute {
-        setState(State.Negotiating, "Waiting for SPP version")
+        setState(State.Negotiating, "等待 SPP 版本")
         transport.start()
         retry = worker.scheduleWithFixedDelay({ runCatching { transport.retryPending() } }, 3, 3, TimeUnit.SECONDS)
-        timeout = worker.schedule({ if (state != State.Ready && state != State.Unauthenticated) fail("Handshake timed out") }, 30, TimeUnit.SECONDS)
+        timeout = worker.schedule({ if (state != State.Ready && state != State.Unauthenticated) fail("握手超时") }, 30, TimeUnit.SECONDS)
     }
 
     fun receive(bytes: ByteArray) = worker.execute {
-        try { transport.receive(bytes) } catch (e: Exception) { fail("Transport: ${e.message}") }
+        try { transport.receive(bytes) } catch (e: Exception) { fail("传输错误：${e.message}") }
     }
 
     /** Sends an encrypted command WearPacket (type 101). */
@@ -76,18 +76,18 @@ class WearSession(
     }
 
     fun close() {
-        worker.execute { keys?.clear(); keys = null; setState(State.Closed, "Closed") }
+        worker.execute { keys?.clear(); keys = null; setState(State.Closed, "已关闭") }
         worker.shutdown()
     }
 
     private fun onTransportReady(version: String) {
         listener.onLog("SPP protocol version $version")
-        if (!transport.isV2) return fail("SPP v1 framing ($version) is not implemented yet (TODO)")
+        if (!transport.isV2) return fail("尚未实现 SPP v1 帧格式（$version）")
         val auth = auth ?: run {
             timeout?.cancel(false)
-            return setState(State.Unauthenticated, "Protocol $version, bind mode")
+            return setState(State.Unauthenticated, "协议 $version，绑定模式")
         }
-        setState(State.Authenticating, "Protocol $version, sending AppVerify")
+        setState(State.Authenticating, "协议 $version，正在发送 AppVerify")
         authStep = 1
         transport.sendMessage(auth.appVerify(), encrypted = false)
     }
@@ -130,7 +130,7 @@ class WearSession(
                 authStep = 3
                 retry?.cancel(false); timeout?.cancel(false)
                 retry = worker.scheduleWithFixedDelay({ runCatching { transport.retryPending() } }, 10, 10, TimeUnit.SECONDS)
-                setState(State.Ready, "Authenticated ($caps)")
+                setState(State.Ready, "已认证（$caps）")
             }
             else -> listener.onLog("Plain packet: ${describe(payload)}")
         }

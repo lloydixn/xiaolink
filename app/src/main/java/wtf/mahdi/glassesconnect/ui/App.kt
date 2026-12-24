@@ -71,10 +71,10 @@ import wtf.mahdi.glassesconnect.ui.theme.Xiao
 private data class TabSpec(val route: Route.Tab, val label: String, val icon: Int, val iconOn: Int)
 
 private val tabs = listOf(
-    TabSpec(Route.Device, "Device", R.drawable.ic_eyeglasses, R.drawable.ic_eyeglasses_fill),
-    TabSpec(Route.Gallery, "Gallery", R.drawable.ic_photo_library, R.drawable.ic_photo_library_fill),
+    TabSpec(Route.Device, "设备", R.drawable.ic_eyeglasses, R.drawable.ic_eyeglasses_fill),
+    TabSpec(Route.Gallery, "图库", R.drawable.ic_photo_library, R.drawable.ic_photo_library_fill),
     TabSpec(Route.Ai, "Gemini", R.drawable.ic_auto_awesome, R.drawable.ic_auto_awesome_fill),
-    TabSpec(Route.More, "More", R.drawable.ic_menu, R.drawable.ic_menu),
+    TabSpec(Route.More, "更多", R.drawable.ic_menu, R.drawable.ic_menu),
 )
 
 @Composable

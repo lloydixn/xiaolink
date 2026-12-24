@@ -53,12 +53,12 @@ data class DevUi(val log: List<String>, val ready: Boolean, val lastResponse: St
 
 class DeveloperViewModel(c: GlassesController) : ControllerViewModel(c) {
     val state: StateFlow<DevUi> = derive { DevUi(it.log, it.ready, it.lastResponse, it.events) }
-    fun clear() { c.clearLog(); message("Log cleared") }
+    fun clear() { c.clearLog(); message("日志已清空") }
     fun send(cmd: GlassesCommands.Command) {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
-        c.send(cmd); message("Sent ${cmd.title}")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
+        c.send(cmd); message("已发送 ${cmd.title}")
     }
-    fun copied(n: Int) = message("Copied $n lines")
+    fun copied(n: Int) = message("已复制 $n 行")
 }
 
 @Composable
@@ -72,13 +72,13 @@ fun DeveloperScreen(startTab: Int) {
     val clipboard = LocalClipboardManager.current
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Developer", onBack = nav::back) {
+        AppBar("开发者", onBack = nav::back) {
             if (tab == 0) {
-                IconBtn(R.drawable.ic_content_copy, "Copy log", { clipboard.setText(AnnotatedString(ui.log.joinToString("\n"))); vm.copied(ui.log.size) }, enabled = ui.log.isNotEmpty())
-                IconBtn(R.drawable.ic_delete_sweep, "Clear log", vm::clear, enabled = ui.log.isNotEmpty())
+                IconBtn(R.drawable.ic_content_copy, "复制日志", { clipboard.setText(AnnotatedString(ui.log.joinToString("\n"))); vm.copied(ui.log.size) }, enabled = ui.log.isNotEmpty())
+                IconBtn(R.drawable.ic_delete_sweep, "清空日志", vm::clear, enabled = ui.log.isNotEmpty())
             }
         }
-        Segmented(listOf("Log", "Commands", "Roadmap"), tab, { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Segmented(listOf("日志", "命令", "路线图"), tab, { tab = it }, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         when (tab) {
             0 -> LogList(ui.log)
             1 -> Commands(ui, vm)
@@ -122,20 +122,20 @@ private fun Commands(ui: DevUi, vm: DeveloperViewModel) {
                     }
                     Surface(onClick = { vm.send(cmd) }, enabled = ui.ready, shape = RoundedCornerShape(16.dp), color = c.surface2,
                         contentColor = if (cmd.changesDevice) c.warn else c.accent) {
-                        Text(if (cmd.changesDevice) "Run" else "Send", Modifier.padding(horizontal = 14.dp, vertical = 7.dp), style = MaterialTheme.typography.labelLarge)
+                        Text(if (cmd.changesDevice) "执行" else "发送", Modifier.padding(horizontal = 14.dp, vertical = 7.dp), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
         if (ui.lastResponse.isNotEmpty()) item {
-            Text("Last response", Modifier.padding(top = 10.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall)
+            Text("最近响应", Modifier.padding(top = 10.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall)
             SelectionContainer {
                 Text(ui.lastResponse, Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(16.dp)).background(c.surface).padding(12.dp),
                     fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 16.sp)
             }
         }
         if (ui.events.isNotEmpty()) {
-            item { Text("Events", Modifier.padding(top = 10.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall) }
+            item { Text("事件", Modifier.padding(top = 10.dp, start = 4.dp), style = MaterialTheme.typography.titleSmall) }
             items(ui.events.asReversed()) { Text(it, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = c.muted) }
         }
     }
@@ -155,7 +155,7 @@ private fun RoadmapList() {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(item.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Text(if (item.status == Roadmap.Status.Untested) "Untested" else item.status.label,
+                        Text(if (item.status == Roadmap.Status.Untested) "未测试" else item.status.label,
                             Modifier.clip(RoundedCornerShape(8.dp)).background(bg).padding(horizontal = 9.dp, vertical = 3.dp),
                             color = fg, style = MaterialTheme.typography.labelMedium)
                     }

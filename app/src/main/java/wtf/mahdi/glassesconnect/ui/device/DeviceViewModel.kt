@@ -31,20 +31,20 @@ class DeviceViewModel(c: GlassesController, private val gallery: PhoneGallery) :
     fun connect() = c.connect()
 
     fun photo() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
-        if (c.ui.value.recordingSince != null) return message("Stop the video first")
-        if (GlassesCommands.misDid.isEmpty()) message("Press the glasses button once so the app learns the camera id")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
+        if (c.ui.value.recordingSince != null) return message("请先停止录像")
+        if (GlassesCommands.misDid.isEmpty()) message("请按一次眼镜按键，让应用识别相机 ID")
         c.send(command("take_photo"))
     }
 
     /** MIoT toggle-record: the same command starts and stops; state comes back as cameraStatus 5. */
     fun video() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         c.send(command("toggle_record"))
     }
 
     fun sync() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         c.syncGallery()
     }
 

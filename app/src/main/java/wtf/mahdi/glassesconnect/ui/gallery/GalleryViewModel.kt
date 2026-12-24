@@ -56,7 +56,7 @@ class GalleryViewModel(c: GlassesController, private val gallery: PhoneGallery) 
     fun refresh() = gallery.refresh()
 
     fun sync() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         c.syncGallery()
     }
 
@@ -65,7 +65,7 @@ class GalleryViewModel(c: GlassesController, private val gallery: PhoneGallery) 
      * The glasses should answer with RecordStatus (id 22); the status query is a fallback.
      */
     fun record(start: Boolean) {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         c.send(GlassesCommands.catalog.first { it.key == if (start) "record_start" else "record_stop" })
         viewModelScope.launch { delay(1_500); c.send(GlassesCommands.catalog.first { it.key == "record_status" }) }
     }
@@ -88,7 +88,7 @@ class ViewerViewModel(c: GlassesController, private val gallery: PhoneGallery, p
 
     fun crop(item: GalleryItem.Phone, spec: wtf.mahdi.glassesconnect.CropSpec) {
         c.cropMedia(item.uri, item.name, item.takenAt, item.isVideo, spec)
-        message("Cropping… the original is kept")
+        message("正在裁剪… 原文件会保留")
     }
 
     val items: StateFlow<List<GalleryItem>> = combine(c.ui, gallery.items) { ui, phone -> GalleryItem.combine(phone, ui.pending, ui.thumbs) }
@@ -106,8 +106,8 @@ class ViewerViewModel(c: GlassesController, private val gallery: PhoneGallery, p
         _answer.value = Answer.Busy
         viewModelScope.launch {
             _answer.value = runCatching {
-                withContext(Dispatchers.IO) { c.askAboutPhoto(jpeg(item), question.ifBlank { "What is in this photo?" }) }
-            }.fold({ Answer.Text(it) }, { Answer.Error(it.message ?: "Gemini request failed") })
+                withContext(Dispatchers.IO) { c.askAboutPhoto(jpeg(item), question.ifBlank { "这张照片里有什么？" }) }
+            }.fold({ Answer.Text(it) }, { Answer.Error(it.message ?: "Gemini 请求失败") })
         }
     }
 
@@ -118,7 +118,7 @@ class ViewerViewModel(c: GlassesController, private val gallery: PhoneGallery, p
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1536) sample *= 2
         val bitmap = resolver.openInputStream(item.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-            ?: error("Cannot decode ${item.name}")
+            ?: error("无法解码 ${item.name}")
         return ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
     }
 }

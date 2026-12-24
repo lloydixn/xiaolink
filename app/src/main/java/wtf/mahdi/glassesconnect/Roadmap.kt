@@ -2,7 +2,7 @@ package wtf.mahdi.glassesconnect
 
 /** In-app TODO list. Keep in sync with analysis/commands.md. */
 object Roadmap {
-    enum class Status(val label: String) { Done("Done"), Untested("Built, not tested on glasses"), Todo("TODO") }
+    enum class Status(val label: String) { Done("已完成"), Untested("已实现，未在眼镜上测试"), Todo("待办") }
     data class Item(val title: String, val status: Status, val note: String)
 
     val items = listOf(

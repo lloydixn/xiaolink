@@ -8,7 +8,7 @@ class GlassesSettingsTest {
     private fun item(g: GlassesSettings.Group, label: String) = g.items.first { it.label.startsWith(label) }
 
     @Test fun parseEditAndWritePreserveUnknownFields() {
-        val media = group("Media"); val ota = group("OTA")
+        val media = group("媒体"); val ota = group("OTA")
         // mediaSetting {shootingMode 2, unknown f99 7}, otaSetting {extraOption {autoUpgrade 1}}
         val setting = Proto.encode {
             message(7) { uint(1, 2); uint(99, 7) }
@@ -16,15 +16,15 @@ class GlassesSettingsTest {
         }
         val reply = GlassesCommands.system(14, Proto.encode { bytes(35, setting) })
         val parsed = GlassesSettings.parse(reply)!!
-        assertEquals(2L, GlassesSettings.get(parsed, media, item(media, "Shooting mode")))
-        assertEquals(1L, GlassesSettings.get(parsed, ota, item(ota, "Auto upgrade")))
-        assertNull(GlassesSettings.get(parsed, ota, item(ota, "Auto download")))
+        assertEquals(2L, GlassesSettings.get(parsed, media, item(media, "拍摄模式")))
+        assertEquals(1L, GlassesSettings.get(parsed, ota, item(ota, "自动升级")))
+        assertNull(GlassesSettings.get(parsed, ota, item(ota, "自动下载")))
 
-        var edited = GlassesSettings.set(parsed, media, item(media, "Shooting mode"), 5)
-        edited = GlassesSettings.set(edited, ota, item(ota, "Auto download"), 1)
-        assertEquals(5L, GlassesSettings.get(edited, media, item(media, "Shooting mode")))
-        assertEquals(1L, GlassesSettings.get(edited, ota, item(ota, "Auto download")))
-        assertEquals(1L, GlassesSettings.get(edited, ota, item(ota, "Auto upgrade")))
+        var edited = GlassesSettings.set(parsed, media, item(media, "拍摄模式"), 5)
+        edited = GlassesSettings.set(edited, ota, item(ota, "自动下载"), 1)
+        assertEquals(5L, GlassesSettings.get(edited, media, item(media, "拍摄模式")))
+        assertEquals(1L, GlassesSettings.get(edited, ota, item(ota, "自动下载")))
+        assertEquals(1L, GlassesSettings.get(edited, ota, item(ota, "自动升级")))
 
         // Write = System id 15, f35 {f7 media only}; unknown field kept.
         val write = Proto.decode(GlassesSettings.write(media, edited))
@@ -36,7 +36,7 @@ class GlassesSettingsTest {
     }
 
     @Test fun signedFieldsRoundTripNegative() {
-        val light = group("Indicator light"); val charging = item(light, "Charging light")
+        val light = group("指示灯"); val charging = item(light, "充电指示灯")
         val edited = GlassesSettings.set(byteArrayOf(), light, charging, -1)
         assertEquals(-1L, GlassesSettings.get(edited, light, charging))
     }

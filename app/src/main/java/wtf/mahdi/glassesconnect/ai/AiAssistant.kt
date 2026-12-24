@@ -61,7 +61,7 @@ class AiAssistant(
         log("AI: stopped by user")
         stopPlayback()
         photoCall = null; awaitingAnswer = false; photoTimeout?.cancel(false)
-        turn.error = turn.error ?: "Stopped"
+        turn.error = turn.error ?: "已停止"
         finishTurn()
     }
 
@@ -73,7 +73,7 @@ class AiAssistant(
         if (phase != Phase.Idle) {
             stopPlayback()
             photoCall = null; awaitingAnswer = false; photoTimeout?.cancel(false)
-            turn.error = turn.error ?: "Settings changed"
+            turn.error = turn.error ?: "设置已更改"
             finishTurn()
         }
     }
@@ -93,7 +93,7 @@ class AiAssistant(
         thinkCheck = worker.schedule({
             if (phase != Phase.Thinking || photoCall != null || awaitingAnswer) return@schedule
             log("AI: no answer from Gemini in ${THINK_TIMEOUT_S}s")
-            turn.error = "Gemini did not answer"
+            turn.error = "Gemini 未回答"
             finishTurn()
         }, THINK_TIMEOUT_S, TimeUnit.SECONDS)
     }
@@ -127,7 +127,7 @@ class AiAssistant(
                     { log("AI vision (${System.currentTimeMillis() - started} ms): $it"); JSONObject().put("result", it) },
                     {
                         log("AI vision failed: ${it.message}")
-                        turn.error = "Could not analyse the photo"
+                        turn.error = "无法分析照片"
                         JSONObject().put("error", "Could not analyse the photo.")
                     })
                 answerToolCall(call.id, call.name, response)
@@ -142,7 +142,7 @@ class AiAssistant(
             if (!awaitingAnswer) return@schedule
             awaitingAnswer = false
             log("AI: no answer from Gemini in ${ANSWER_TIMEOUT_S}s")
-            turn.error = "Gemini did not answer"
+            turn.error = "Gemini 未回答"
             if (phase != Phase.Idle) finishTurn()
         }, ANSWER_TIMEOUT_S, TimeUnit.SECONDS)
     }
@@ -205,7 +205,7 @@ class AiAssistant(
                 photoCall = null
                 sendToGlasses(GlassesCommands.aivsMultiModal(2))
                 log("AI: no photo from the glasses in ${PHOTO_TIMEOUT_S}s")
-                turn.error = "The camera returned no photo"
+                turn.error = "相机未返回照片"
                 answerToolCall(id, name, JSONObject().put("error", "The camera did not return a photo."))
             }, PHOTO_TIMEOUT_S, TimeUnit.SECONDS)
         }
@@ -226,7 +226,7 @@ class AiAssistant(
             photoCall = null; awaitingAnswer = false; photoTimeout?.cancel(false)
             if (phase == Phase.Listening) sendToGlasses(GlassesCommands.aivsStopCapture())
             if (phase != Phase.Idle) {
-                turn.error = turn.error ?: "Gemini closed the session: $reason"
+                turn.error = turn.error ?: "Gemini 关闭了会话：$reason"
                 finishTurn()
             }
         }
@@ -240,7 +240,7 @@ class AiAssistant(
     private fun capturePhoto(id: String, name: String) {
         if (GlassesCommands.misDid.isEmpty()) {
             log("AI: capture_photo without a MIS did")
-            turn.error = "Camera not ready: press the glasses camera button once"
+            turn.error = "相机未就绪：请按一次眼镜相机键"
             return answerToolCall(id, name, JSONObject().put("error",
                 "The camera is not ready: the user must press the glasses camera button once first."))
         }

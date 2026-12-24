@@ -21,7 +21,7 @@ import wtf.mahdi.glassesconnect.protocol.GlassesSettings
 import wtf.mahdi.glassesconnect.ui.components.LocalSnack
 import wtf.mahdi.glassesconnect.ui.components.splitNote
 
-val LocalController = staticCompositionLocalOf<GlassesController> { error("No GlassesController") }
+val LocalController = staticCompositionLocalOf<GlassesController> { error("缺少 GlassesController") }
 
 /** Screen ViewModel over the process-wide [GlassesController]. [messages] go to the app snackbar. */
 abstract class ControllerViewModel(protected val c: GlassesController) : ViewModel() {
@@ -37,16 +37,16 @@ abstract class ControllerViewModel(protected val c: GlassesController) : ViewMod
      * reads all settings ~0.8 s after a write) and report whether the glasses kept the new value.
      */
     fun writeSetting(group: GlassesSettings.Group, item: GlassesSettings.Item, value: Long) {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         c.editSetting(group, item, value)
         c.applySettings(group)
         val name = splitNote(item.label).first
         viewModelScope.launch {
             val reread = withTimeoutOrNull(5_000) { c.ui.first { it.settingsDirty.isEmpty() && it.settings != null } }
             when {
-                reread == null -> message("No reply from the glasses")
-                GlassesSettings.get(reread.settings!!, group, item) == value -> message("$name saved")
-                else -> message("The glasses kept the old $name")
+                reread == null -> message("眼镜没有回复")
+                GlassesSettings.get(reread.settings!!, group, item) == value -> message("$name 已保存")
+                else -> message("眼镜仍保留旧的 $name")
             }
         }
     }

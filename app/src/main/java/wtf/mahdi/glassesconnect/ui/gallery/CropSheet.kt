@@ -63,14 +63,14 @@ fun CropSheet(
     val h = if (width > 0 && height > 0) height else GLASSES_H
     val active = toggle == null || on
     XSheet(onDismiss, title) {
-        if (toggle != null) ListGroup { row { SwitchRow(toggle, if (on) spec.label else "Off", on) { on = it } } }
+        if (toggle != null) ListGroup { row { SwitchRow(toggle, if (on) spec.label else "关闭", on) { on = it } } }
         CropPreview(model, w, h, spec.takeIf { active })
-        Text("Zoom", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Text("缩放", style = MaterialTheme.typography.labelLarge, color = c.muted)
         ChipRow(CropSpec.zooms.map(CropSpec::zoomLabel), CropSpec.zooms.indexOf(spec.zoom)) { spec = spec.copy(zoom = CropSpec.zooms[it]) }
-        Text("Shape", style = MaterialTheme.typography.labelLarge, color = c.muted)
+        Text("画幅", style = MaterialTheme.typography.labelLarge, color = c.muted)
         ChipRow(CropSpec.Aspect.entries.map { it.label }, spec.aspect.ordinal) { spec = spec.copy(aspect = CropSpec.Aspect.entries[it]) }
         val r = spec.rect(w, h)
-        Text(if (spec.isNone) "Pick a zoom or a shape." else "Output ${r[2]} × ${r[3]} px" + if (width <= 0) " (from a ${w} × $h photo)" else "",
+        Text(if (spec.isNone) "请选择缩放比例或画幅。" else "输出 ${r[2]} × ${r[3]} px" + if (width <= 0) "（来自 ${w} × $h 照片）" else "",
             style = MaterialTheme.typography.bodySmall, color = c.muted)
         if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = c.warn)
         XButton(action, { onApply(if (active) spec.takeUnless { it.isNone } else null) }, Modifier.fillMaxWidth(), icon = R.drawable.ic_crop,

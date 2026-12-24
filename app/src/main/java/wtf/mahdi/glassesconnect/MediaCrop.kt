@@ -34,7 +34,7 @@ import kotlin.math.roundToInt
  */
 data class CropSpec(val zoom: Float = 1f, val aspect: Aspect = Aspect.Original) {
     enum class Aspect(val label: String, val ratio: Float?) {
-        Original("Original", null), Wide("16:9", 16f / 9f), Photo("3:2", 1.5f), Square("1:1", 1f)
+        Original("原始", null), Wide("16:9", 16f / 9f), Photo("3:2", 1.5f), Square("1:1", 1f)
     }
 
     val isNone: Boolean get() = zoom <= 1f && aspect == Aspect.Original
@@ -47,7 +47,7 @@ data class CropSpec(val zoom: Float = 1f, val aspect: Aspect = Aspect.Original) 
      * A portrait frame gets the portrait form of [aspect] (16:9 becomes 9:16).
      */
     fun rect(width: Int, height: Int): IntArray {
-        require(width > 0 && height > 0) { "Empty frame" }
+        require(width > 0 && height > 0) { "空画面" }
         var w = width.toFloat(); var h = height.toFloat()
         aspect.ratio?.let { r ->
             val ratio = if (height > width) 1f / r else r
@@ -77,7 +77,7 @@ class MediaCropper(private val context: Context, private val gallery: GallerySav
 
     /** Crops [uri] and saves "<name>_<suffix>.jpg|.mp4". Returns the new gallery uri. [progress] is 0..100 (video only). */
     suspend fun crop(uri: Uri, name: String, takenAt: Long?, isVideo: Boolean, spec: CropSpec, progress: (Int) -> Unit = {}): Uri {
-        require(!spec.isNone) { "Nothing to crop" }
+        require(!spec.isNone) { "没有可裁剪的内容" }
         val base = name.substringBeforeLast('.')
         return if (isVideo) cropVideo(uri, "${base}_${spec.suffix}.mp4", takenAt, spec, progress)
         else cropPhoto(uri, "${base}_${spec.suffix}.jpg", takenAt, spec)
@@ -102,7 +102,7 @@ class MediaCropper(private val context: Context, private val gallery: GallerySav
             d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
     } else {
-        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("Cannot decode $uri")
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } ?: error("无法解码 $uri")
     }
 
     /**
@@ -150,8 +150,8 @@ class MediaCropper(private val context: Context, private val gallery: GallerySav
     private fun videoSize(uri: Uri): Pair<Int, Int> = MediaMetadataRetriever().run {
         try {
             setDataSource(context, uri)
-            val w = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: error("No video size")
-            val h = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: error("No video size")
+            val w = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: error("无法获取视频尺寸")
+            val h = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: error("无法获取视频尺寸")
             val rotation = extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
             if (rotation % 180 != 0) h to w else w to h
         } finally { release() }

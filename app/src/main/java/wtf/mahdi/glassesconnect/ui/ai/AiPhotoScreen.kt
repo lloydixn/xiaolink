@@ -39,8 +39,8 @@ import java.util.Locale
 class AiPhotoViewModel(c: GlassesController) : ControllerViewModel(c) {
     fun save(path: String) = viewModelScope.launch(Dispatchers.IO) {
         runCatching { c.saveAiPhoto(path) }
-            .onSuccess { message("Saved to the phone gallery") }
-            .onFailure { message("Save failed: ${it.message}") }
+            .onSuccess { message("已保存到手机相册") }
+            .onFailure { message("保存失败：${it.message}") }
     }
 }
 
@@ -55,15 +55,15 @@ fun AiPhotoScreen(path: String) {
 
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(R.drawable.ic_close, "Close", nav::back, tint = Color.White)
+            IconBtn(R.drawable.ic_close, "关闭", nav::back, tint = Color.White)
             Text(SimpleDateFormat("EEE d MMM, HH:mm", Locale.getDefault()).format(Date(file.lastModified())),
                 Modifier.weight(1f), color = Color.White, style = MaterialTheme.typography.titleSmall)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            if (file.exists()) AsyncImage(file, "Photo Gemini looked at", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Text("Photo deleted", color = Color.White.copy(alpha = 0.7f))
+            if (file.exists()) AsyncImage(file, "Gemini 查看的照片", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else Text("照片已删除", color = Color.White.copy(alpha = 0.7f))
         }
-        XButton("Save to phone gallery", { vm.save(path) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+        XButton("保存到手机相册", { vm.save(path) }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
             icon = R.drawable.ic_download_done, enabled = file.exists(), big = true)
     }
 }

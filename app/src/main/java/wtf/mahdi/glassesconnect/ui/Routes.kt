@@ -42,4 +42,4 @@ class Navigator(private val stack: SnapshotStateList<NavKey>) {
     fun replaceAll(route: Route) { stack.clear(); stack.add(route) }
 }
 
-val LocalNav = staticCompositionLocalOf<Navigator> { error("No Navigator") }
+val LocalNav = staticCompositionLocalOf<Navigator> { error("没有 Navigator") }

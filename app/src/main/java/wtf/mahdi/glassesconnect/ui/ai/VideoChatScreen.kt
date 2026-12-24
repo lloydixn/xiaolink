@@ -118,9 +118,9 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     }
 
     fun start() {
-        if (!c.ui.value.ready) return message("Connect the glasses first")
+        if (!c.ui.value.ready) return message("请先连接眼镜")
         val ip = effectiveIp(state.value.phoneIps)
-        if (ip.isBlank()) return message("No phone IP address. Join Wi-Fi or turn on hotspot.")
+        if (ip.isBlank()) return message("没有手机 IP 地址。请连接 Wi‑Fi 或开启热点。")
         c.startVideoChat(ip)
     }
 
@@ -145,8 +145,8 @@ class VideoChatViewModel(c: GlassesController) : ControllerViewModel(c) {
     fun closeWifiSheet() { showWifiSheet = false }
     fun editWifiSsid(v: String) = c.editStream { it.copy(ssid = v) }
     fun editWifiPassword(v: String) = c.editStream { it.copy(password = v) }
-    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message("Connect the glasses first") }
-    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message("Connect the glasses first") }
+    fun sendWifi() { if (c.ui.value.ready) c.streamWifi() else message("请先连接眼镜") }
+    fun wifiList() { if (c.ui.value.ready) c.streamWifiList() else message("请先连接眼镜") }
 
     fun effectiveIp(ips: List<Pair<String, String>>): String =
         selectedIp.takeIf { ip -> ip.isNotBlank() && ips.any { it.second == ip } }
@@ -224,16 +224,16 @@ private fun VideoChatContent(
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {
-        AppBar("Live video chat", onBack = onBack) {
+        AppBar("实时视频通话", onBack = onBack) {
             if (chat.active) {
                 val isPhone = chat.output == PcmPlayer.Output.PhoneSpeaker
                 XLink(
-                    text = if (isPhone) "Phone" else "Default",
+                    text = if (isPhone) "手机" else "默认",
                     onClick = { onSelectOutput(if (isPhone) PcmPlayer.Output.Default else PcmPlayer.Output.PhoneSpeaker) },
                 )
             } else {
-                IconBtn(R.drawable.ic_refresh, "Refresh phone IP addresses", onRefreshIps)
-                IconBtn(R.drawable.ic_wifi, "Configure glasses Wi-Fi", onOpenWifiSheet)
+                IconBtn(R.drawable.ic_refresh, "刷新手机 IP 地址", onRefreshIps)
+                IconBtn(R.drawable.ic_wifi, "配置眼镜 Wi‑Fi", onOpenWifiSheet)
             }
         }
 
@@ -273,10 +273,10 @@ private fun VideoChatContent(
                 item(key = "empty") {
                     Text(
                         when (chat.phase) {
-                            VideoChatState.Phase.Live -> "Speak normally — Gemini sees your glasses view at 1 FPS."
-                            VideoChatState.Phase.WaitingVideo, VideoChatState.Phase.Starting -> "Waiting for the glasses camera stream…"
-                            VideoChatState.Phase.Reconnecting -> "Reconnecting to Gemini…"
-                            VideoChatState.Phase.Idle -> "Start a live video chat so Gemini sees what you see. Replies play on the phone speaker (glasses mute speakers while streaming; choose Default for earbuds)."
+                            VideoChatState.Phase.Live -> "正常说话即可——Gemini 以 1 FPS 看到你的眼镜画面。"
+                            VideoChatState.Phase.WaitingVideo, VideoChatState.Phase.Starting -> "正在等待眼镜相机画面…"
+                            VideoChatState.Phase.Reconnecting -> "正在重新连接 Gemini…"
+                            VideoChatState.Phase.Idle -> "开始实时视频通话，让 Gemini 看到你所看到的。回答默认从手机扬声器播放（推流时眼镜会静音扬声器；使用耳机可选“默认”）。"
                         },
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
                         style = MaterialTheme.typography.bodyMedium,
@@ -305,13 +305,13 @@ private fun VideoChatContent(
                     XTextField(
                         value = draftText,
                         onChange = onDraftChange,
-                        label = "Message",
+                        label = "消息",
                         modifier = Modifier.weight(1f),
-                        placeholder = "Ask about what you see…",
+                        placeholder = "询问你看到的内容…",
                         enabled = chat.phase == VideoChatState.Phase.Live,
                     )
                     XButton(
-                        text = "Send",
+                        text = "发送",
                         onClick = onSendDraft,
                         enabled = chat.phase == VideoChatState.Phase.Live && draftText.isNotBlank(),
                     )
@@ -323,27 +323,27 @@ private fun VideoChatContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 XButton(
-                    text = if (chat.muted) "Muted" else "Mic",
+                    text = if (chat.muted) "已静音" else "麦克风",
                     onClick = onToggleMute,
                     icon = if (chat.muted) R.drawable.ic_mic else R.drawable.ic_mic_fill,
                     tone = if (chat.muted) Tone.Stop else Tone.Ghost,
                 )
                 XButton(
-                    text = if (chat.echoGate) "Auto-mute" else "Barge-in",
+                    text = if (chat.echoGate) "自动静音" else "打断",
                     onClick = onToggleEchoGate,
                     tone = Tone.Ghost,
                     modifier = Modifier.weight(1f),
                 )
                 if (chat.active) {
                     XButton(
-                        text = "Stop",
+                        text = "停止",
                         onClick = onStop,
                         icon = R.drawable.ic_stop_fill,
                         tone = Tone.Stop,
                     )
                 } else {
                     XButton(
-                        text = "Start",
+                        text = "开始",
                         onClick = onStart,
                         icon = R.drawable.ic_videocam_fill,
                         enabled = ui.connected && ui.hasKey && selectedIp.isNotBlank(),
@@ -354,18 +354,18 @@ private fun VideoChatContent(
     }
 
     if (showWifiSheet) {
-        XSheet(onCloseWifiSheet, "Glasses Wi-Fi") {
+        XSheet(onCloseWifiSheet, "眼镜 Wi‑Fi") {
             Text(
-                "The glasses join this network to stream video to your phone. Use the same Wi-Fi as your phone, or your phone's hotspot.",
+                "眼镜会加入这个网络，把视频推流到手机。请使用与手机相同的 Wi‑Fi，或打开手机热点。",
                 style = MaterialTheme.typography.bodySmall,
                 color = c.muted,
             )
-            XTextField(ui.wifiSsid, onEditWifiSsid, "Network name")
-            XTextField(ui.wifiPassword, onEditWifiPassword, "Password (empty = open)", password = true)
+            XTextField(ui.wifiSsid, onEditWifiSsid, "网络名称")
+            XTextField(ui.wifiPassword, onEditWifiPassword, "密码（留空 = 开放网络）", password = true)
             if (ui.wifiStatus.isNotEmpty()) Text(ui.wifiStatus, style = MaterialTheme.typography.bodySmall, color = c.muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                XButton("Send to glasses", onSendWifi, Modifier.weight(1f))
-                XButton("Saved list", onWifiList, tone = Tone.Ghost)
+                XButton("发送给眼镜", onSendWifi, Modifier.weight(1f))
+                XButton("已保存列表", onWifiList, tone = Tone.Ghost)
             }
         }
     }
@@ -399,18 +399,18 @@ private fun VideoPreviewCard(chat: VideoChatState, preview: PreviewState, onSurf
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (chat.phase == VideoChatState.Phase.Live || preview.client != null) {
-                Pill("LIVE", fg = Color.White, bg = c.rec)
+                Pill("直播中", fg = Color.White, bg = c.rec)
                 Pill("1 FPS", fg = Color.White, bg = Color.Black.copy(alpha = 0.55f))
             }
             if (chat.speaking) {
-                Pill("Speaking", icon = R.drawable.ic_graphic_eq, fg = c.onAccent, bg = c.accent)
+                Pill("正在说话", icon = R.drawable.ic_graphic_eq, fg = c.onAccent, bg = c.accent)
             }
         }
         val stats = listOfNotNull(
             preview.codec,
             if (preview.width > 0) "${preview.width}×${preview.height}" else null,
             if (preview.client != null) "${preview.fps} fps" else null,
-            if (chat.framesSent > 0) "${chat.framesSent} frames" else null,
+            if (chat.framesSent > 0) "${chat.framesSent} 帧" else null,
         ).joinToString(" · ")
         if (stats.isNotEmpty()) {
             Text(
@@ -423,11 +423,11 @@ private fun VideoPreviewCard(chat: VideoChatState, preview: PreviewState, onSurf
         }
         if (preview.client == null) {
             val statusText = when (chat.phase) {
-                VideoChatState.Phase.Starting -> "Starting RTMP receiver and Gemini…"
-                VideoChatState.Phase.WaitingVideo -> "Receiver ready on :1935. Waiting for glasses camera…"
-                VideoChatState.Phase.Reconnecting -> "Reconnecting to Gemini…"
-                VideoChatState.Phase.Live -> "Camera stream connected"
-                VideoChatState.Phase.Idle -> "Wear the glasses and tap Start to begin"
+                VideoChatState.Phase.Starting -> "正在启动 RTMP 接收端和 Gemini…"
+                VideoChatState.Phase.WaitingVideo -> "接收端已在 :1935 就绪，正在等待眼镜相机…"
+                VideoChatState.Phase.Reconnecting -> "正在重新连接 Gemini…"
+                VideoChatState.Phase.Live -> "相机画面已连接"
+                VideoChatState.Phase.Idle -> "戴上眼镜并点“开始”即可开始"
             }
             Text(
                 statusText,
@@ -460,18 +460,18 @@ private fun PreflightBanner(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Set your Gemini API key first.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.warn)
-                    XLink("Settings", onOpenAiSettings)
+                    Text("请先设置 Gemini API 密钥。", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.warn)
+                    XLink("设置", onOpenAiSettings)
                 }
             }
         }
         Segmented(
-            options = listOf("Phone speaker", "Default / Headset"),
+            options = listOf("手机扬声器", "默认 / 耳机"),
             selected = outputs.indexOf(ui.chat.output).coerceAtLeast(0),
             onSelect = { onSelectOutput(outputs[it]) },
         )
         if (ui.phoneIps.isEmpty()) {
-            Text("No phone network IP found. Join Wi-Fi or turn on mobile hotspot.", style = MaterialTheme.typography.bodySmall, color = c.warn)
+            Text("未找到手机网络 IP。请连接 Wi‑Fi 或开启移动热点。", style = MaterialTheme.typography.bodySmall, color = c.warn)
         } else {
             val idx = ui.phoneIps.indexOfFirst { it.second == selectedIp }.coerceAtLeast(0)
             Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -481,12 +481,12 @@ private fun PreflightBanner(
         ListGroup {
             row {
                 ListRow(
-                    title = "Glasses Wi-Fi",
-                    subtitle = ui.wifiSsid.ifEmpty { "Not configured — tap to send Wi-Fi to glasses" } +
+                    title = "眼镜 Wi‑Fi",
+                    subtitle = ui.wifiSsid.ifEmpty { "未配置——点按向眼镜发送 Wi‑Fi" } +
                         if (ui.wifiStatus.isNotEmpty()) " · ${ui.wifiStatus}" else "",
                     icon = R.drawable.ic_wifi,
                     onClick = onOpenWifiSheet,
-                    trailing = { XLink("Stream", onOpenStream) },
+                    trailing = { XLink("推流", onOpenStream) },
                 )
             }
         }
@@ -500,7 +500,7 @@ private fun TranscriptItem(line: VideoChatState.Line) {
         if (line.heard.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (line.typed) {
-                    Text("Typed", style = MaterialTheme.typography.labelSmall, color = c.accent)
+                    Text("文字输入", style = MaterialTheme.typography.labelSmall, color = c.accent)
                 }
                 Text(line.heard, style = MaterialTheme.typography.bodySmall, color = c.muted)
             }

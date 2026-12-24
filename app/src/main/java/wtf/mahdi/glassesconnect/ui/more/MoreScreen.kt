@@ -45,9 +45,9 @@ class MoreViewModel(c: GlassesController) : ControllerViewModel(c) {
     }
     fun setCropOnSync(spec: CropSpec?) {
         c.setCropOnSync(spec)
-        message(if (spec == null) "Crop on sync is off" else "New synced media gets a ${spec.label} copy")
+        message(if (spec == null) "同步时裁剪已关闭" else "新同步的媒体会保存一份 ${spec.label} 副本")
     }
-    fun toggleConnection() = if (state.value.ready || state.value.connecting) { c.disconnect(); message("Disconnected") } else c.connect()
+    fun toggleConnection() = if (state.value.ready || state.value.connecting) { c.disconnect(); message("已断开连接") } else c.connect()
 }
 
 @Composable
@@ -60,43 +60,43 @@ fun MoreScreen() {
     var cropSheet by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("More")
+        AppBar("更多")
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Glasses")
+            SectionLabel("眼镜")
             ListGroup {
-                row { ListRow("Glasses settings", "Camera, AI, audio, light", R.drawable.ic_tune, onClick = { nav.go(Route.Settings) }) }
-                row { ListRow("Live stream", "RTMP push, phone preview, Wi-Fi", R.drawable.ic_sensors, onClick = { nav.go(Route.Stream) }) }
+                row { ListRow("眼镜设置", "相机、AI、音频、指示灯", R.drawable.ic_tune, onClick = { nav.go(Route.Settings) }) }
+                row { ListRow("直播推流", "RTMP 推流、手机预览、Wi‑Fi", R.drawable.ic_sensors, onClick = { nav.go(Route.Stream) }) }
             }
-            SectionLabel("App")
+            SectionLabel("应用")
             ListGroup {
                 row {
-                    ListRow("Connection", if (st.signedIn) "Xiaomi account ${st.user}" else if (st.hasToken) "Key saved" else "Not set up",
+                    ListRow("连接", if (st.signedIn) "小米账号 ${st.user}" else if (st.hasToken) "密钥已保存" else "未设置",
                         R.drawable.ic_link, onClick = { nav.go(Route.Onboarding()) })
                 }
                 row {
-                    ListRow(if (st.ready || st.connecting) "Disconnect" else "Connect", st.state, R.drawable.ic_bluetooth,
+                    ListRow(if (st.ready || st.connecting) "断开连接" else "连接", st.state, R.drawable.ic_bluetooth,
                         enabled = st.hasToken, onClick = vm::toggleConnection, trailing = {})
                 }
                 row {
-                    ListRow("Crop on sync", "Saves a cropped copy of new photos and videos", R.drawable.ic_crop,
-                        value = st.cropOnSync?.label ?: "Off", onClick = { cropSheet = true })
+                    ListRow("同步时裁剪", "为新同步的照片和视频保存裁剪副本", R.drawable.ic_crop,
+                        value = st.cropOnSync?.label ?: "关闭", onClick = { cropSheet = true })
                 }
-                row { ListRow("Gemini", if (st.hasKey) "Key, models, voice, instructions" else "API key not set", R.drawable.ic_auto_awesome, onClick = { nav.go(Route.AiSettings) }) }
+                row { ListRow("Gemini", if (st.hasKey) "密钥、模型、语音、指令" else "未设置 API 密钥", R.drawable.ic_auto_awesome, onClick = { nav.go(Route.AiSettings) }) }
             }
-            SectionLabel("Developer")
+            SectionLabel("开发者")
             ListGroup {
-                row { ListRow("Log", "${st.logLines} lines · copy or clear", R.drawable.ic_receipt_long, onClick = { nav.go(Route.Developer(0)) }) }
-                row { ListRow("Commands", "Raw protocol commands", R.drawable.ic_terminal, onClick = { nav.go(Route.Developer(1)) }) }
-                row { ListRow("Roadmap", "Done, untested and todo items", R.drawable.ic_checklist, onClick = { nav.go(Route.Developer(2)) }) }
+                row { ListRow("日志", "${st.logLines} 行 · 复制或清空", R.drawable.ic_receipt_long, onClick = { nav.go(Route.Developer(0)) }) }
+                row { ListRow("命令", "原始协议命令", R.drawable.ic_terminal, onClick = { nav.go(Route.Developer(1)) }) }
+                row { ListRow("路线图", "已完成、未测试和待办事项", R.drawable.ic_checklist, onClick = { nav.go(Route.Developer(2)) }) }
             }
             Text("XiaoLink ${BuildConfig.VERSION_NAME} · GPL-3.0", Modifier.fillMaxWidth().padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall, color = Xiao.colors.muted, textAlign = TextAlign.Center)
         }
     }
     if (cropSheet) CropSheet(
-        "Crop on sync", initial = st.cropOnSync, action = "Save",
+        "同步时裁剪", initial = st.cropOnSync, action = "保存",
         onApply = { vm.setCropOnSync(it); cropSheet = false }, onDismiss = { cropSheet = false },
-        note = "The glasses camera has no zoom setting. This crops on the phone after each sync and keeps the original.",
-        toggle = "Crop new synced media",
+        note = "眼镜相机没有变焦设置。每次同步后在手机上裁剪，并保留原文件。",
+        toggle = "裁剪新同步的媒体",
     )
 }

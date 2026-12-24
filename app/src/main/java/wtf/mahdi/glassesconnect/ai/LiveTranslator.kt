@@ -64,10 +64,10 @@ class LiveTranslator(
     fun start() = worker.execute {
         if (active) return@execute
         val s = settings()
-        if (s.key.isBlank()) return@execute update { it.copy(error = "No Gemini API key. Set it in Gemini settings.") }
+        if (s.key.isBlank()) return@execute update { it.copy(error = "未设置 Gemini API 密钥，请在 Gemini 设置中填写。") }
         beforeStart()
         // The official app ends AIVS before each start (TranslateHelper.java:136).
-        if (!sendToGlasses(GlassesCommands.aivsStopCapture())) return@execute update { it.copy(error = "Glasses not connected") }
+        if (!sendToGlasses(GlassesCommands.aivsStopCapture())) return@execute update { it.copy(error = "眼镜未连接") }
         active = true
         sessionSettings = s
         resumeHandle = null; reconnects = 0; packets = 0; badFormat = -1
@@ -105,12 +105,12 @@ class LiveTranslator(
     /** RecordResponse while starting: a non-zero code means the glasses refused the mic. */
     fun onRecordResponse(code: Long, reason: String?) = worker.execute {
         if (!active || code == 0L || packets > 0) return@execute
-        stopNow(reason ?: "Glasses refused to start the microphone (code $code)", sendStop = false)
+        stopNow(reason ?: "眼镜拒绝启动麦克风（代码 $code）", sendStop = false)
     }
 
     /** Link to the glasses lost. */
     fun onDisconnected() = worker.execute {
-        if (active) stopNow("Glasses disconnected", sendStop = false)
+        if (active) stopNow("眼镜已断开", sendStop = false)
     }
 
     fun close() = worker.execute {
@@ -128,7 +128,7 @@ class LiveTranslator(
 
     private fun reconnect(why: String) {
         gemini?.close(); gemini = null
-        if (++reconnects > MAX_RECONNECTS) return stopNow("Gemini connection lost: $why")
+        if (++reconnects > MAX_RECONNECTS) return stopNow("Gemini 连接丢失：$why")
         log("Translate: reconnecting ($why, try $reconnects, resume=${resumeHandle != null})")
         update { it.copy(phase = TranslateState.Phase.Reconnecting) }
         reconnectJob?.cancel(false)
@@ -141,7 +141,7 @@ class LiveTranslator(
         val idle = System.currentTimeMillis() - lastPacket
         if (idle < STALL_S * 1000) return
         log("Translate: no mic audio for ${idle / 1000}s ($packets packets)")
-        stopNow(if (packets == 0L) "The glasses sent no audio" else "The glasses stopped the microphone")
+        stopNow(if (packets == 0L) "眼镜没有发送音频" else "眼镜停止了麦克风")
     }
 
     private fun stopNow(error: String?, sendStop: Boolean = true) {

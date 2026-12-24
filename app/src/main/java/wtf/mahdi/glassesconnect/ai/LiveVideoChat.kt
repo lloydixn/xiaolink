@@ -89,9 +89,9 @@ class LiveVideoChat(
     fun start(phoneIp: String) = worker.execute {
         if (active) return@execute
         val s = settings()
-        if (s.key.isBlank()) return@execute update { it.copy(error = "No Gemini API key. Set it in Gemini settings.") }
+        if (s.key.isBlank()) return@execute update { it.copy(error = "未设置 Gemini API 密钥，请在 Gemini 设置中填写。") }
         val ip = phoneIp.trim()
-        if (ip.isBlank()) return@execute update { it.copy(error = "No phone IP address. Join Wi-Fi or enable hotspot.") }
+        if (ip.isBlank()) return@execute update { it.copy(error = "没有手机 IP 地址。请连接 Wi‑Fi 或开启热点。") }
 
         beforeStart()
         val url = "rtmp://$ip:${LivePreview.PORT}/live/xiaolink"
@@ -129,7 +129,7 @@ class LiveVideoChat(
             newSampler.release(); sampler = null
             newAac.release(); aac = null
             preview.stop()
-            return@execute update { it.copy(error = "Glasses not connected") }
+            return@execute update { it.copy(error = "眼镜未连接") }
         }
 
         active = true
@@ -207,16 +207,16 @@ class LiveVideoChat(
         when (code) {
             1L -> log("VideoChat: glasses live confirmed")
             15L -> log("VideoChat: glasses RTMP reconnecting")
-            2L -> stopNow("Glasses stopped streaming", sendStop = false)
+            2L -> stopNow("眼镜停止了推流", sendStop = false)
             else -> {
                 val reason = GlassesEvents.LIVE_CODES[code] ?: summary
-                stopNow("Glasses live stream error: $reason (code $code)", sendStop = false)
+                stopNow("眼镜直播推流出错：$reason（代码 $code）", sendStop = false)
             }
         }
     }
 
     fun onDisconnected() = worker.execute {
-        if (active) stopNow("Glasses disconnected", sendStop = false)
+        if (active) stopNow("眼镜已断开", sendStop = false)
     }
 
     fun close() = worker.execute {
@@ -274,7 +274,7 @@ class LiveVideoChat(
 
     private fun reconnect(why: String) {
         gemini?.close(); gemini = null
-        if (++reconnects > MAX_RECONNECTS) return stopNow("Gemini connection lost: $why", sendStop = true)
+        if (++reconnects > MAX_RECONNECTS) return stopNow("Gemini 连接丢失：$why", sendStop = true)
         log("VideoChat: reconnecting ($why, try $reconnects, resume=${resumeHandle != null})")
         update { it.copy(phase = VideoChatState.Phase.Reconnecting, speaking = false) }
         speakingGateUntil = 0L
@@ -289,13 +289,13 @@ class LiveVideoChat(
             val waitS = (now - startedMs) / 1000L
             if (waitS >= CONNECT_TIMEOUT_S) {
                 log("VideoChat: no video received after ${waitS}s")
-                stopNow("No video from glasses after ${CONNECT_TIMEOUT_S}s. Check Glasses Wi-Fi and phone IP.", sendStop = true)
+                stopNow("眼镜在 ${CONNECT_TIMEOUT_S} 秒内没有发送视频。请检查眼镜 Wi‑Fi 和手机 IP。", sendStop = true)
             }
         } else {
             val idleS = (now - lastVideoMs) / 1000L
             if (idleS >= STALL_S) {
                 log("VideoChat: video stalled for ${idleS}s")
-                stopNow("Video stream stalled", sendStop = true)
+                stopNow("视频流卡住了", sendStop = true)
             }
         }
     }

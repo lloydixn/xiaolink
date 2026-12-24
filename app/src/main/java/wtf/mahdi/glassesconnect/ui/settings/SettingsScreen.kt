@@ -54,7 +54,7 @@ data class SettingsUi(val setting: ByteArray?, val ready: Boolean, val address: 
 /** Glasses settings (System id 14 read / id 15 write). Each change is written at once; see [ControllerViewModel.writeSetting]. */
 class SettingsViewModel(c: GlassesController) : ControllerViewModel(c) {
     val state: StateFlow<SettingsUi> = derive { SettingsUi(it.settings, it.ready, it.address) }
-    fun read() { if (c.ui.value.ready) { c.readSettings(); message("Reading settings from the glasses") } else message("Connect the glasses first") }
+    fun read() { if (c.ui.value.ready) { c.readSettings(); message("正在从眼镜读取设置") } else message("请先连接眼镜") }
     fun loadOnce() { if (c.ui.value.ready && c.ui.value.settings == null) c.readSettings() }
 }
 
@@ -82,24 +82,24 @@ fun SettingsScreen() {
     val setting = ui.setting
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Glasses settings", onBack = nav::back) { IconBtn(R.drawable.ic_refresh, "Read from glasses", vm::read, enabled = ui.ready) }
+        AppBar("眼镜设置", onBack = nav::back) { IconBtn(R.drawable.ic_refresh, "从眼镜读取", vm::read, enabled = ui.ready) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Device")
+            SectionLabel("设备")
             ListGroup {
                 row {
                     // Bluetooth MAC of the paired glasses (also the bind "mac"/"randomMac"); tap to copy for reuse.
-                    ListRow("Bluetooth MAC", ui.address.ifEmpty { "No glasses selected" }, R.drawable.ic_bluetooth, monoSubtitle = true,
+                    ListRow("蓝牙 MAC 地址", ui.address.ifEmpty { "未选择眼镜" }, R.drawable.ic_bluetooth, monoSubtitle = true,
                         enabled = ui.address.isNotEmpty(), onClick = {
-                            clipboard.setText(AnnotatedString(ui.address)); snack("MAC address copied")
+                            clipboard.setText(AnnotatedString(ui.address)); snack("已复制 MAC 地址")
                         }, trailing = { if (ui.address.isNotEmpty()) XIcon(R.drawable.ic_content_copy, tint = c.muted, size = 20.dp) })
                 }
             }
             if (!ui.ready) XCard(Modifier.fillMaxWidth()) {
-                Text("Connect the glasses to change settings.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                Text("连接眼镜后即可修改设置。", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
             }
             if (setting == null) {
-                if (ui.ready) Text("Reading settings…", Modifier.padding(8.dp), color = c.muted)
+                if (ui.ready) Text("正在读取设置…", Modifier.padding(8.dp), color = c.muted)
                 return@Column
             }
             val decoded = remember(setting) { runCatching { Proto.decode(setting) }.getOrNull() }
@@ -116,13 +116,13 @@ fun SettingsScreen() {
                                 item.kind == GlassesSettings.Bool -> SwitchRow(title, note, v == 1L, enabled = ui.ready) { vm.writeSetting(g, item, if (it) 1 else 0) }
                                 item.kind.isOnOff() && v != 0L -> SwitchRow(title, note, v == 1L, enabled = ui.ready) { vm.writeSetting(g, item, if (it) 1 else 2) }
                                 item.kind is GlassesSettings.Choice -> ListRow(title, SettingsFormat.value(item, v), enabled = ui.ready, onClick = { edit = Edit.Pick(g, item) })
-                                else -> ListRow(title, note ?: "Raw value", value = v?.toString() ?: "Not set", enabled = ui.ready, onClick = { edit = Edit.Num(g, item) })
+                                else -> ListRow(title, note ?: "原始值", value = v?.toString() ?: "未设置", enabled = ui.ready, onClick = { edit = Edit.Num(g, item) })
                             }
                         }
                     }
                 }
             }
-            if (missing.isNotEmpty()) Text("Not reported by these glasses: " + missing.joinToString { SettingsFormat.title(it) },
+            if (missing.isNotEmpty()) Text("这些眼镜未上报：" + missing.joinToString { SettingsFormat.title(it) },
                 Modifier.padding(horizontal = 6.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
         }
     }
@@ -145,9 +145,9 @@ private fun NumberSheet(e: Edit, current: Long?, onSave: (Long) -> Unit, onDismi
     var text by remember { mutableStateOf(current?.toString().orEmpty()) }
     val value = text.toLongOrNull()?.takeIf { it in kind.min..kind.max }
     XSheet(onDismiss, splitNote(e.item.label).first) {
-        Text("Raw protocol value (${kind.min}..${kind.max}). The meaning is not confirmed; the official app does not write it.",
+        Text("原始协议值（${kind.min}..${kind.max}）。含义尚未确认，官方 App 不会写入该值。",
             style = MaterialTheme.typography.bodySmall, color = Xiao.colors.warn)
-        XTextField(text, { text = it }, "Value", mono = true, keyboardType = KeyboardType.Number)
-        XButton("Write to glasses", { value?.let(onSave) }, Modifier.fillMaxWidth(), enabled = value != null && value != current, big = true)
+        XTextField(text, { text = it }, "数值", mono = true, keyboardType = KeyboardType.Number)
+        XButton("写入眼镜", { value?.let(onSave) }, Modifier.fillMaxWidth(), enabled = value != null && value != current, big = true)
     }
 }

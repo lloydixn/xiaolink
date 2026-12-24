@@ -78,21 +78,21 @@ fun GalleryScreen() {
     val c = Xiao.colors
 
     Column(Modifier.fillMaxSize()) {
-        AppBar("Gallery") { IconBtn(R.drawable.ic_sync, "Sync", vm::sync, enabled = st.ready && !st.syncing) }
+        AppBar("图库") { IconBtn(R.drawable.ic_sync, "同步", vm::sync, enabled = st.ready && !st.syncing) }
         LazyVerticalGrid(
             GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp), verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Segmented(listOf("Photos & videos", "Recordings"), section, { section = it })
-                    if (section == 0) ChipRow(listOf("All", "Photos", "Videos"), filter) { filter = it }
+                    Segmented(listOf("照片和视频", "录音"), section, { section = it })
+                    if (section == 0) ChipRow(listOf("全部", "照片", "视频"), filter) { filter = it }
                     when {
                         st.syncing -> Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.surface).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(st.syncStatus.ifEmpty { "Starting sync…" }, style = MaterialTheme.typography.bodyMedium)
+                            Text(st.syncStatus.ifEmpty { "开始同步…" }, style = MaterialTheme.typography.bodyMedium)
                             LinearProgressIndicator(Modifier.fillMaxWidth(), color = c.accent, trackColor = c.surface2)
                         }
                         st.pending > 0 -> Row(
@@ -101,15 +101,15 @@ fun GalleryScreen() {
                         ) {
                             XIcon(R.drawable.ic_cloud_download, tint = c.accent)
                             Column(Modifier.weight(1f)) {
-                                Text("${st.pending} new on your glasses", style = MaterialTheme.typography.titleSmall)
-                                Text("Downloads over Wi-Fi Direct to this phone", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                                Text("眼镜上有 ${st.pending} 个新文件", style = MaterialTheme.typography.titleSmall)
+                                Text("通过 Wi‑Fi 直连下载到这台手机", style = MaterialTheme.typography.bodySmall, color = c.muted)
                             }
-                            XButton("Sync", vm::sync, enabled = st.ready)
+                            XButton("同步", vm::sync, enabled = st.ready)
                         }
                     }
                     if (needsMediaPermission && nothingOnPhone) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Synced earlier but not shown?", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
-                        XLink("Allow media access", { mediaPermission.launch(Permissions.media) })
+                        Text("之前同步过但没有显示？", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = c.muted)
+                        XLink("允许访问媒体", { mediaPermission.launch(Permissions.media) })
                     }
                 }
             }
@@ -125,7 +125,7 @@ fun GalleryScreen() {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "h:$day") {
                         Row(Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 8.dp)) {
                             Text(day, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            Text("${items.size} items", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                            Text("${items.size} 项", style = MaterialTheme.typography.bodySmall, color = c.muted)
                         }
                     }
                     items(items, key = { it.key }) { item -> MediaThumb(item, { nav.go(Route.Viewer(item.key)) }) }
@@ -143,8 +143,8 @@ private fun EmptyGallery() {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(22.dp)).background(c.surface2), contentAlignment = Alignment.Center) {
             XIcon(R.drawable.ic_photo_library, tint = c.muted, size = 30.dp)
         }
-        Text("No photos yet", style = MaterialTheme.typography.titleMedium)
-        Text("Take a photo with the glasses, then tap Sync to copy it to this phone.", style = MaterialTheme.typography.bodyMedium,
+        Text("还没有照片", style = MaterialTheme.typography.titleMedium)
+        Text("用眼镜拍张照片，然后点“同步”复制到这台手机。", style = MaterialTheme.typography.bodyMedium,
             color = c.muted, textAlign = TextAlign.Center)
     }
 }
@@ -154,8 +154,8 @@ internal fun dayLabel(millis: Long): String {
     val today = Calendar.getInstance()
     fun same(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     return when {
-        same(day, today) -> "Today"
-        same(day, (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }) -> "Yesterday"
+        same(day, today) -> "今天"
+        same(day, (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }) -> "昨天"
         day.get(Calendar.YEAR) == today.get(Calendar.YEAR) -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(millis))
         else -> SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))
     }
