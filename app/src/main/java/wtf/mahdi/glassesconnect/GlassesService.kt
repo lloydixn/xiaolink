@@ -44,7 +44,12 @@ class GlassesService : Service() {
                 BluetoothDevice.ACTION_ACL_CONNECTED -> {
                     @Suppress("DEPRECATION")
                     val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                    if (device?.address.equals(controller.ui.value.address, ignoreCase = true)) controller.reconnectNow("glasses ACL connected")
+                    if (device?.address.equals(controller.ui.value.address, ignoreCase = true)) controller.onGlassesAclConnected()
+                }
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                    @Suppress("DEPRECATION")
+                    val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
+                    if (device?.address.equals(controller.ui.value.address, ignoreCase = true)) controller.onGlassesAclLost()
                 }
                 BluetoothAdapter.ACTION_STATE_CHANGED ->
                     if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1) == BluetoothAdapter.STATE_ON) controller.reconnectNow("Bluetooth on")
@@ -64,6 +69,7 @@ class GlassesService : Service() {
             NotificationChannel(CHANNEL, "眼镜连接", NotificationManager.IMPORTANCE_LOW))
         val filter = IntentFilter().apply {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(receiver, filter, RECEIVER_EXPORTED) else registerReceiver(receiver, filter)

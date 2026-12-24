@@ -335,6 +335,29 @@ class GlassesController private constructor(private val app: Application) {
         openWithToken()
     }
 
+    /** ACL 断开：立即丢弃可能半开的 SPP 会话并进入重连退避。 */
+    fun onGlassesAclLost() = scope.launch {
+        if (!keepConnected || _ui.value.bind.running) return@launch
+        if (_ui.value.ready || _ui.value.connecting || link != null) {
+            log("Glasses ACL disconnected; dropping stale session")
+            reconnectJob?.cancel()
+            closeLink()
+            scheduleReconnect("ACL disconnected")
+        }
+    }
+
+    /** ACL 重新连上：旧 RFCOMM 已失效，强制重建会话，避免界面残留“已连接”但指令无响应。 */
+    fun onGlassesAclConnected() = scope.launch {
+        if (!keepConnected || _ui.value.bind.running) return@launch
+        if (_ui.value.ready || _ui.value.connecting || link != null) {
+            log("Glasses ACL reconnected; refreshing stale session")
+            reconnectJob?.cancel()
+            closeLink()
+        }
+        reconnectAttempt = 0
+        reconnectNow("glasses ACL connected")
+    }
+
     /**
      * Opens RFCOMM and a session. [token] null = bind mode: [onUnauth] runs (on a new thread) once L1 is up,
      * and plain packets go to [onPlain].
