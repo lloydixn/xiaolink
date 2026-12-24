@@ -12,10 +12,10 @@ import wtf.mahdi.glassesconnect.protocol.GlassesCommands
 
 /**
  * 接收 xLeaptic「通知自动化应用」的包名定向广播，在手机息屏时驱动眼镜：
- *   SINGLE_TAP -> 拍照
- *   DOUBLE_TAP -> 开始录像（幂等）
+ *   DOUBLE_TAP -> 拍照
+ *   TRIPLE_TAP -> 开始录像（幂等）
  *   LONG_PRESS -> 停止录像（仅录像中）
- *   TRIPLE_TAP -> 唤醒 XiaoLink 的 AI 助手（Aivs WakeUpEvent cmd 5）
+ * SINGLE_TAP 在眼镜专属态不使用，仅记录日志。
  * 由 GlassesService 动态注册，随后台眼镜会话常驻。
  */
 class RingGestureReceiver : BroadcastReceiver() {
@@ -40,10 +40,9 @@ class RingGestureReceiver : BroadcastReceiver() {
         lastGesture = gesture
         lastAt = now
         when (gesture) {
-            "SINGLE_TAP" -> photo(c, s)
-            "DOUBLE_TAP" -> startVideo(c, s, now)
+            "DOUBLE_TAP" -> photo(c, s)
+            "TRIPLE_TAP" -> startVideo(c, s, now)
             "LONG_PRESS" -> stopVideo(c, s, now)
-            "TRIPLE_TAP" -> wakeAssistant(c)
             else -> c.log("Ring gesture $gesture: no binding")
         }
     }
@@ -81,12 +80,6 @@ class RingGestureReceiver : BroadcastReceiver() {
         videoBusyUntil = now + VIDEO_LOCK_MS
         c.send(command("toggle_record"))
         c.log("Ring gesture -> toggle_record (stop)")
-        beep(true)
-    }
-
-    private fun wakeAssistant(c: GlassesController) {
-        c.send(command("ai_wake"))
-        c.log("Ring gesture -> ai_wake")
         beep(true)
     }
 
