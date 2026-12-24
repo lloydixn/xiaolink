@@ -20,8 +20,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // CI sets these from the git tag and run number (see .github/workflows/release.yml).
-        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 1
-        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "1.0"
+        versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 200
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Gemini Live API key (Google AI Studio) and model, from local.properties.
