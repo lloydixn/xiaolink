@@ -113,6 +113,7 @@ class RingGestureReceiver : BroadcastReceiver() {
         const val ACTION_SESSION_STATE = "wtf.mahdi.glassesconnect.action.SESSION_STATE"
         const val EXTRA_READY = "ready"
         const val EXTRA_ADDRESS = "address"
+        const val EXTRA_RECORDING = "recording"
         const val XLEAPTIC_PACKAGE = "io.github.xleaptic"
         private const val DEBOUNCE_MS = 1_200L
         private const val VIDEO_LOCK_MS = 3_000L

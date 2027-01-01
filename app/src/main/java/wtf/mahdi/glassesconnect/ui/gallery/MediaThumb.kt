@@ -1,7 +1,9 @@
 package wtf.mahdi.glassesconnect.ui.gallery
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -28,15 +30,21 @@ import wtf.mahdi.glassesconnect.ui.components.XIcon
 import wtf.mahdi.glassesconnect.ui.theme.Xiao
 import java.io.File
 
-/** Square tile: phone file via MediaStore uri, glasses item via its thumbnail (faded, cloud badge). */
+/**
+ * Square tile: phone file via MediaStore uri, glasses item via its thumbnail (faded, cloud badge).
+ * [onLongClick] enters multi-select; [selected] draws the check overlay (multi-select mode).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MediaThumb(item: GalleryItem, onClick: () -> Unit, modifier: Modifier = Modifier, corner: Dp = 0.dp) {
+fun MediaThumb(item: GalleryItem, onClick: () -> Unit, modifier: Modifier = Modifier, corner: Dp = 0.dp,
+               onLongClick: (() -> Unit)? = null, selected: Boolean = false) {
     val c = Xiao.colors
     val model: Any? = when (item) {
         is GalleryItem.Phone -> item.uri
         is GalleryItem.Glasses -> item.thumb?.let(::File)
     }
-    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner)).background(c.surface2).clickable(onClick = onClick)) {
+    Box(modifier.aspectRatio(1f).clip(RoundedCornerShape(corner)).background(c.surface2)
+        .combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         if (model != null) AsyncImage(
             model, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().alpha(if (item is GalleryItem.Glasses) 0.55f else 1f),
@@ -51,6 +59,13 @@ fun MediaThumb(item: GalleryItem, onClick: () -> Unit, modifier: Modifier = Modi
                 Text(formatDuration(it), color = Color.White,
                     style = MaterialTheme.typography.labelMedium.copy(shadow = Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 4f)))
             }
+        }
+        if (selected) {
+            Box(Modifier.fillMaxSize().border(3.dp, c.accent, RoundedCornerShape(corner)))
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(c.accent),
+                contentAlignment = Alignment.Center,
+            ) { XIcon(R.drawable.ic_check, tint = Color.White, size = 15.dp) }
         }
     }
 }

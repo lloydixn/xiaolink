@@ -70,6 +70,16 @@ class PhoneGallery private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Deletes phone-side media from MediaStore (the app's own GlassesConnect copies) and refreshes.
+     * Returns the success count; failures (e.g. not the owner) are skipped, never thrown.
+     */
+    fun delete(uris: List<Uri>): Int {
+        val ok = uris.count { runCatching { context.contentResolver.delete(it, null, null) > 0 }.getOrDefault(false) }
+        if (ok > 0) refresh()
+        return ok
+    }
+
     private fun query(): List<GalleryItem.Phone> {
         val volume = if (Build.VERSION.SDK_INT >= 29) MediaStore.VOLUME_EXTERNAL else "external"
         return listOf(

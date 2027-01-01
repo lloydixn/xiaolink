@@ -102,7 +102,7 @@ class GlassesService : Service() {
             }
             // 会话状态变化时立即通知 xLeaptic，避免等待心跳超时导致手势路由滞后。
             scope.launch {
-                controller.ui.map { it.ready to it.address }
+                controller.ui.map { Triple(it.ready, it.address, it.recordingSince != null || it.cameraStatus == 5L) }
                     .distinctUntilChanged()
                     .collect { sendSessionState() }
             }
@@ -124,6 +124,7 @@ class GlassesService : Service() {
             .setPackage(RingGestureReceiver.XLEAPTIC_PACKAGE)
             .putExtra(RingGestureReceiver.EXTRA_READY, s.ready)
             .putExtra(RingGestureReceiver.EXTRA_ADDRESS, s.address)
+            .putExtra(RingGestureReceiver.EXTRA_RECORDING, s.recordingSince != null || s.cameraStatus == 5L)
         sendBroadcast(intent)
     }
 

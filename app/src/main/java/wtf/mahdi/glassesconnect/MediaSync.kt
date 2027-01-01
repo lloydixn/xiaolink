@@ -17,9 +17,11 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Full-size media over Wi-Fi Direct, per official app (MiWearWiFiP2PConfigHandler, DeviceMediaDataHandler, MediaDownloadHelper).
+ * Full-size media over Wi-Fi Direct, per official app (MiWearWiFiP2PConfigHandler, DeviceMediaDataHandler, MediaDownloadHelper)
+ * and the slchy reference client (AlbumClient.kt): same endpoints, delete included.
  * Phone = group owner; glasses join after EnableWiFiP2PGC (System 99) and serve HTTP on port 8080.
- * The official app DELETEs each file after download; this class never does.
+ * Delete follows slchy AlbumClient semantics: `DELETE /v1/files?id=<identifier>` is unrecoverable, so the
+ * caller decides when to delete (after a verified download, or for entries already saved on this phone).
  */
 @RequiresApi(29)
 @SuppressLint("MissingPermission")
@@ -27,7 +29,7 @@ class MediaSync(context: Context) {
     data class Group(val ssid: String, val password: String, val frequency: Int)
     data class RemoteFile(
         val identifier: String, val fileName: String, val url: String, val mimeType: String,
-        val size: Long, val md5: String, val fileAdded: Long,
+        val size: Long, val md5: String, val fileAdded: Long, val fileModified: Long,
     ) {
         /** Plain files can be saved as-is; zip/folder bundles need Xiaomi's native algoprocessor. */
         val plain: Boolean get() = !mimeType.endsWith("/zip") && !mimeType.endsWith("/folder")
@@ -85,7 +87,7 @@ class MediaSync(context: Context) {
             return (0 until array.length()).map { i ->
                 val o = array.getJSONObject(i)
                 RemoteFile(o.optString("identifier"), o.optString("fileName"), o.optString("url"), o.optString("mimeType"),
-                    o.optLong("size"), o.optString("md5sum"), o.optLong("fileAdded"))
+                    o.optLong("size"), o.optString("md5sum"), o.optLong("fileAdded"), o.optLong("fileModified"))
             }
         }
 
@@ -126,6 +128,41 @@ class MediaSync(context: Context) {
             if (file.md5.isNotEmpty() && !file.md5.equals(md5, ignoreCase = true)) {
                 dest.delete(); error("MD5 mismatch for ${file.name}: got $md5, expected ${file.md5}")
             }
+        }
+
+        /**
+         * Deletes one shot/entry from the glasses: `DELETE /v1/files?id=<identifier>` (slchy AlbumClient).
+         * Unrecoverable — the caller must have the content saved locally first.
+         * HTTP 404 also counts as success: the goal is "gone from the glasses", and the entry may already
+         * have been removed (side-effect-free; re-check on device if this proves too permissive).
+         */
+        fun delete(ip: String, identifier: String) {
+            val url = "http://$ip:8080/v1/files?id=" + java.net.URLEncoder.encode(identifier, "UTF-8")
+            val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 8_000; readTimeout = 15_000
+            }
+            try {
+                val code = connection.responseCode
+                if (code !in 200..299 && code != 404) error("DELETE $identifier: HTTP $code")
+            } finally { connection.disconnect() }
+        }
+
+        /**
+         * Incremental watermark for the next sync (slchy `filelists(sinceMillis)` semantics: entries with
+         * `fileModified >= watermark` are re-examined, `0` disables the filter). Conservative rule:
+         * entries that failed this run pull the watermark below themselves so they are retried next time;
+         * entries without a timestamp (0) never age out and are deduplicated by the caller's exists().
+         * Pure function so the rule is unit-testable.
+         *
+         * @param failed identifiers whose download or delete failed this run
+         */
+        fun nextWatermark(entries: List<RemoteFile>, failed: Set<String>, previous: Long): Long {
+            val stampable = entries.filter { it.fileModified > 0 }
+            if (stampable.isEmpty()) return previous
+            val failedMin = stampable.filter { it.identifier in failed }.minOfOrNull { it.fileModified }
+            val doneMax = stampable.filter { it.identifier !in failed }.maxOfOrNull { it.fileModified } ?: return previous
+            return if (failedMin != null) minOf(doneMax, failedMin - 1) else doneMax
         }
     }
 }

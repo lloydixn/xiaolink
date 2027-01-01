@@ -37,15 +37,21 @@ import wtf.mahdi.glassesconnect.ui.components.SectionLabel
 import wtf.mahdi.glassesconnect.ui.theme.Xiao
 
 data class MoreState(val ready: Boolean, val connecting: Boolean, val state: String, val signedIn: Boolean, val user: String,
-                     val hasKey: Boolean, val logLines: Int, val hasToken: Boolean, val cropOnSync: CropSpec?)
+                     val hasKey: Boolean, val logLines: Int, val hasToken: Boolean, val cropOnSync: CropSpec?,
+                     val deleteAfterSync: Boolean)
 
 class MoreViewModel(c: GlassesController) : ControllerViewModel(c) {
     val state: StateFlow<MoreState> = derive {
-        MoreState(it.ready, it.connecting, it.state, it.cloud.signedIn, it.cloud.user, it.aiSettings.key.isNotBlank(), it.log.size, it.token.isNotBlank(), it.cropOnSync)
+        MoreState(it.ready, it.connecting, it.state, it.cloud.signedIn, it.cloud.user, it.aiSettings.key.isNotBlank(), it.log.size, it.token.isNotBlank(), it.cropOnSync, it.deleteAfterSync)
     }
     fun setCropOnSync(spec: CropSpec?) {
         c.setCropOnSync(spec)
         message(if (spec == null) "同步时裁剪已关闭" else "新同步的媒体会保存一份 ${spec.label} 副本")
+    }
+    fun toggleDeleteAfterSync() {
+        val on = !c.ui.value.deleteAfterSync
+        c.setDeleteAfterSync(on)
+        message(if (on) "同步成功后会删除眼镜端原文件（不可恢复）" else "同步后删除已关闭")
     }
     fun toggleConnection() = if (state.value.ready || state.value.connecting) { c.disconnect(); message("已断开连接") } else c.connect()
 }
@@ -80,6 +86,10 @@ fun MoreScreen() {
                 row {
                     ListRow("同步时裁剪", "为新同步的照片和视频保存裁剪副本", R.drawable.ic_crop,
                         value = st.cropOnSync?.label ?: "关闭", onClick = { cropSheet = true })
+                }
+                row {
+                    ListRow("同步后删除眼镜文件", "同步成功即删除眼镜端原文件，不可恢复", R.drawable.ic_delete_sweep,
+                        value = if (st.deleteAfterSync) "开启" else "关闭", onClick = vm::toggleDeleteAfterSync)
                 }
                 row { ListRow("Gemini", if (st.hasKey) "密钥、模型、语音、指令" else "未设置 API 密钥", R.drawable.ic_auto_awesome, onClick = { nav.go(Route.AiSettings) }) }
             }

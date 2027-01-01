@@ -39,6 +39,31 @@ class GallerySaver(private val context: Context) {
         return false
     }
 
+    /**
+     * Local (size bytes, dateTaken ms) of a saved file in our folder, or null when absent.
+     * Legacy (<29) path uses file length + lastModified. Lets the glasses-side cleanup verify
+     * a saved copy really is this entry before an unrecoverable delete.
+     */
+    fun metaOf(rawName: String): Pair<Long, Long>? {
+        val name = fileName(rawName)
+        if (Build.VERSION.SDK_INT < 29) {
+            val file = legacyFile(name)
+            return if (file.exists()) file.length() to file.lastModified() else null
+        }
+        context.contentResolver.query(
+            collection(name),
+            arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.DATE_ADDED),
+            "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+            arrayOf(name, "%$folder%"), null,
+        )?.use { cur ->
+            if (cur.moveToFirst()) {
+                val taken = cur.getLong(1).takeIf { it > 0 } ?: (cur.getLong(2) * 1000)
+                return cur.getLong(0) to taken
+            }
+        }
+        return null
+    }
+
     /** Writes [input] as [name]; the item stays hidden (IS_PENDING) until the copy is complete. */
     fun save(rawName: String, takenAtMillis: Long?, input: InputStream): Uri {
         val name = fileName(rawName)

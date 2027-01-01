@@ -70,6 +70,7 @@ import wtf.mahdi.glassesconnect.ui.LocalController
 import wtf.mahdi.glassesconnect.ui.LocalNav
 import wtf.mahdi.glassesconnect.ui.components.IconBtn
 import wtf.mahdi.glassesconnect.ui.components.LocalSnack
+import wtf.mahdi.glassesconnect.ui.components.Tone
 import wtf.mahdi.glassesconnect.ui.components.XButton
 import wtf.mahdi.glassesconnect.ui.components.XIcon
 import wtf.mahdi.glassesconnect.ui.components.XSheet
@@ -96,6 +97,7 @@ fun ViewerScreen(startKey: String) {
     val pager = rememberPagerState(start) { items.size }
     var asking by rememberSaveable { mutableStateOf(false) }
     var cropping by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var zoomed by remember { mutableStateOf(false) }
     val crop by vm.crop.collectAsStateWithLifecycle()
     val item = items.getOrNull(pager.currentPage)
@@ -115,9 +117,10 @@ fun ViewerScreen(startKey: String) {
         }
         if (items.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text("没有可显示的内容", color = Color.White.copy(alpha = 0.7f))
-        } else HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { items[it].key }, userScrollEnabled = !zoomed) { page ->
+        } else HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { items.getOrNull(it)?.key ?: "gone:$it" }, userScrollEnabled = !zoomed) { page ->
+            val pageItem = items.getOrNull(page) ?: return@HorizontalPager
             val active = page == pager.currentPage
-            Page(items[page], active = active) { if (active) zoomed = it }
+            Page(pageItem, active = active) { if (active) zoomed = it }
         }
         if (crop.busy) Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -137,6 +140,7 @@ fun ViewerScreen(startKey: String) {
                 vm.resetAnswer(); asking = true
             }
             ViewerAction("裁剪", R.drawable.ic_crop, enabled = phone != null && !crop.busy) { cropping = true }
+            ViewerAction("删除", R.drawable.ic_delete_sweep, enabled = phone != null && !crop.busy, tint = Color(0xFFFF6B6B)) { confirmDelete = true }
             ViewerAction("打开", R.drawable.ic_photo_library, enabled = phone != null) {
                 phone?.let {
                     runCatching {
@@ -149,6 +153,17 @@ fun ViewerScreen(startKey: String) {
     }
     val phone = item as? GalleryItem.Phone
     if (asking && phone != null) AskSheet(vm, phone) { asking = false }
+    if (confirmDelete && phone != null) XSheet({ confirmDelete = false }, "删除手机上的${if (phone.isVideo) "视频" else "照片"}？") {
+        Text(
+            "将从这台手机的相册删除「${phone.name}」；眼镜端文件不受影响（删除眼镜端文件请到图库的「眼镜文件」页）。",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        XButton("删除", {
+            val uri = phone.uri
+            confirmDelete = false
+            vm.deletePhone(uri) { ok -> if (ok) nav.back() }
+        }, Modifier.fillMaxWidth(), tone = Tone.Stop, big = true)
+    }
     if (cropping && phone != null) CropSheet(
         "裁剪${if (phone.isVideo) "视频" else "照片"}", initial = CropSpec(1.5f), action = "保存裁剪副本",
         onApply = { spec -> spec?.let { vm.crop(phone, it) }; cropping = false }, onDismiss = { cropping = false },
